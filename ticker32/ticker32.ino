@@ -476,7 +476,7 @@ String clockText() {
 void drawTop(const char *name = nullptr, const char *shorter = nullptr) {
   int x = ui32::drawTopBar(wifiUp ? ui32::barsFor(rssi) : ui32::NO_WIFI, C_FG, cfg.hour24);
   if (name && name[0]) {
-    int right = ui32::TOP_RIGHT - 28 - 14, room = right - x - 20;  // the bars are 28 wide
+    int right = ui32::topRightLeft() - 14, room = right - x - 20;  // left of the bars (and the battery, off USB)
     if (shorter && textWidth(fTop, name) > room) name = shorter;
     drawText(fTop, fit(fTop, name, room).c_str(), right, ui32::TOP_BASE, C_FG, RIGHT);
   }
@@ -747,6 +747,7 @@ void pollTouch() {
   static uint32_t lastPoll = 0;
   if (millis() - lastPoll < 20) return;
   lastPoll = millis();
+  ui32::power::poll();  // (the same I2C as the touch screen: the battery, every few seconds)
   static bool wasDown = false, swallow = false;  // the touch that wakes it does nothing else
   int x, y;
   bool down = ui32::touchRead(x, y);
@@ -784,6 +785,8 @@ void status() {
   USBSerial.printf("wifi %s %ddBm, setup network %s, time %s, brightness %d\n",
                    wifiUp ? WiFi.localIP().toString().c_str() : "(down)", (int)rssi, web::net.apOn ? "on" : "off",
                    clockText().c_str(), (int)brightNow);
+  USBSerial.printf("power %s, battery %s %d%%%s\n", !ui32::power::ok ? "chip missing" : ui32::power::usb ? "usb" : "battery",
+                   ui32::power::battery ? "connected" : "none", ui32::power::percent, ui32::power::charging ? ", charging" : "");
 }
 
 void serialCommand(String c) {
