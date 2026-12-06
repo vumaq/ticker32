@@ -285,6 +285,7 @@ void chartJson(JsonDocument &d) {
   xSemaphoreGive(marketLock);
 }
 
+ui32::BrightPreview brightPreview;  // the settings page open: the brightness being set shows (uiFramework32)
 #include "web.h"
 
 // the price came: kept, and the last candle follows it (a new one starts when its time is up)
@@ -703,6 +704,8 @@ void drawScreen(uint32_t ms) {
 // ---- the brightness: the day's, or the night's between those hours; dark when left alone (uiFramework32) -------
 bool nightNow() { return ui32::nightNow(cfg.dimStart, cfg.dimEnd); }
 int brightTarget() {
+  // the settings page open: the brightness being set, so a change shows straight away (uiFramework32)
+  if (web::net.apOn && web::net.pageOpened) return max(1, brightPreview.level(cfg.bright, cfg.nightBright) * 255 / 100);
   int full = (nightNow() && !setupShown() ? cfg.nightBright : cfg.bright) * 255 / 100;
   if (millis() - lastTouchAt < 10000) full = max(full, cfg.bright * 255 / 100);  // touched: the day's for a while
   if (setupHold.holding()) return max(1, setupHold.fade(full));  // on its way to the settings: fading as it goes

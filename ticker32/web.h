@@ -177,6 +177,7 @@ void handleSettingsPost() {
     pairsChanged = s.pairs[i].source != cfg.pairs[i].source || strcmp(s.pairs[i].base, cfg.pairs[i].base) ||
                    strcmp(s.pairs[i].quote, cfg.pairs[i].quote) || s.viewIv[i] != cfg.viewIv[i] ||
                    s.viewSpan[i] != cfg.viewSpan[i];
+  brightPreview.changed(cfg.bright, s.bright, cfg.nightBright, s.nightBright);  // (shown on the screen)
   cfg = s;
   saveSoon();
   settingsChanged(pairsChanged);
