@@ -1,2 +1,2 @@
 #pragma once
-#define FW_VERSION "1.0.9"
+#define FW_VERSION "1.0.10"
