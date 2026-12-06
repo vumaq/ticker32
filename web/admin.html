@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ticker32 admin</title>
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a111e">
+<link rel="icon" type="image/png" href="/app-icon-192.png">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
+<!-- the admin page (/admin, on the home network): every setting. tools/make_page.py builds the Tailwind CSS from
+     page.css, puts it in place of the link below and writes the page into ticker32/page.h -->
+<link rel="stylesheet" href="page.css">
+</head><body>
+
+<header class="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur">
+<div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
+<div class="flex items-center gap-3">
+<svg class="size-9 shrink-0" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#16223a"/><path d="M8 24l6-7 5 4 9-10" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="11" r="2.6" fill="#34d399"/></svg>
+<div><div class="text-base/5 font-semibold">ticker32</div><div class="text-xs text-dim">Admin</div></div>
+</div>
+<div class="flex items-center gap-2">
+<span class="pill" id="netPill"><span class="dot"></span><span id="netText">Wi-Fi</span></span>
+<span class="pill hidden sm:inline-flex" id="verPill"></span>
+<a class="btn-secondary" href="/"><svg class="size-4 rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 4l6 6-6 6z"/></svg>Home</a>
+</div>
+</div>
+</header>
+
+<main class="mx-auto max-w-3xl space-y-6 px-4 pt-6 pb-16 sm:px-6">
+
+<section class="card" id="s-pairs">
+<div class="card-head"><h2>What it shows</h2><p>A list of coins, each with its own chart: how long each candle is and how much time the chart covers (ETH, 15 minute candles over 4 hours). A tap on the screen shows the next; <b class="text-fg">Show</b> puts one on now; Updates can show each in turn. The same coin can be here more than once, with different charts. The home page lists all their prices. Prices come straight from the exchange (or from CoinGecko, for a coin no exchange here has).</p></div>
+<div class="card-body">
+<div id="pairList" class="space-y-3"></div>
+<div class="border-t border-line pt-5">
+<div class="mb-3 font-medium">Add one</div>
+<div class="grid gap-5 sm:grid-cols-2">
+<div><label class="field-label" for="src">From</label><select id="src"></select></div>
+<div id="exFields" class="grid grid-cols-2 gap-3">
+<div><label class="field-label" for="base">Coin</label><input type="text" id="base" placeholder="PI" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+<div><label class="field-label" for="quote">Priced in</label><input type="text" id="quote" list="quotes" placeholder="USDT" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+</div>
+<div id="cgFields" class="grid grid-cols-2 gap-3" hidden>
+<div class="col-span-2 sm:col-span-1"><label class="field-label" for="cgCur">Priced in</label><select id="cgCur"></select></div>
+</div>
+</div>
+<div id="cgSearch" class="mt-5" hidden><label class="field-label" for="cq">Find a coin</label>
+<div class="flex gap-2"><input type="text" id="cq" placeholder="e.g. bitcoin, ETH, pi network" autocomplete="off"><button class="btn-secondary" id="coinBtn" type="button">Search</button></div>
+<div id="coins" class="pick-list mt-3" hidden></div></div>
+<div class="mt-5 grid grid-cols-2 gap-3">
+<div><label class="field-label" for="addIv">Candle length</label><select id="addIv"></select></div>
+<div><label class="field-label" for="addSpan">Over</label><select id="addSpan"></select></div>
+</div>
+<p class="hint">CoinGecko has nothing shorter than 5 minutes. A chart has from 6 to 240 candles: the times that don't fit a candle length are greyed out.</p>
+<div class="mt-5 grid gap-5 sm:grid-cols-2">
+<div><label class="field-label" for="pname">Name on the screen <span class="font-normal text-dim">(optional)</span></label><input type="text" id="pname" maxlength="31" placeholder="Pi Network"></div>
+<div class="flex items-end"><button class="btn-primary w-full sm:w-auto" id="addBtn" type="button">Check and add</button></div>
+</div>
+<div id="addMsg" class="status mt-3"></div>
+<datalist id="quotes"><option value="USDT"><option value="USDC"><option value="USD"><option value="BTC"><option value="ETH"><option value="EUR"><option value="TRY"></datalist>
+</div>
+</div></section>
+
+<section class="card" id="s-chart" data-save>
+<div class="card-head"><h2>Chart</h2><p>How every chart is drawn (each one's candles are set above).</p></div>
+<div class="card-body">
+<div><div class="field-label">Chart type</div><div class="seg sm:max-w-md" id="style" role="group" aria-label="Chart type"><button type="button" data-v="0">Line</button><button type="button" data-v="1">Shaded</button><button type="button" data-v="2">Candles</button></div></div>
+<div><div class="field-label">Moving average</div><div class="seg sm:max-w-md" id="ma" role="group" aria-label="Moving average"><button type="button" data-v="0">Off</button><button type="button" data-v="7">7</button><button type="button" data-v="20">20</button><button type="button" data-v="50">50</button></div>
+<p class="hint">The average of the last 7, 20 or 50 candles' closes, as a thin white line over the chart.</p></div>
+<div class="divide-y divide-line border-t border-line">
+<label class="toggle-row pb-0"><span><span class="block font-medium">Up is red</span><span class="block text-sm text-dim">As in China and Japan: red for up, green for down.</span></span><input type="checkbox" class="switch" id="upRed"></label>
+</div>
+</div></section>
+
+<section class="card" id="s-updates" data-save>
+<div class="card-head"><h2>Updates</h2><p>How often the price is asked for, and showing each one in your list in turn by itself.</p></div>
+<div class="card-body">
+<div><div class="field-label">Price every</div><div class="seg sm:max-w-md" id="refresh" role="group" aria-label="Price every"><button type="button" data-v="5">5 s</button><button type="button" data-v="10">10 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="60">1 min</button></div>
+<p class="hint">CoinGecko's free service is asked once a minute at most. The chart follows the price; it's fetched again every half candle (at least every 15 s).</p></div>
+<div><div class="field-label">Show the next one every</div><div class="seg sm:max-w-md" id="rotate" role="group" aria-label="Show the next one every"><button type="button" data-v="0">Off</button><button type="button" data-v="10">10 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="60">1 min</button><button type="button" data-v="300">5 min</button></div>
+<p class="hint">Starts half a minute after the screen was last touched.</p></div>
+</div></section>
+
+<section class="card" id="s-screen" data-save>
+<div class="card-head"><h2>Screen</h2><p>Brightness, dimmer at night, going dark when it's left alone, and the clock.</p></div>
+<div class="card-body">
+<div><label class="field-label" for="bright">Brightness <span class="font-normal text-dim tabular-nums" id="brightV"></span></label><input type="range" id="bright" min="10" max="100" step="5"></div>
+<div><div class="field-label">Goes dark after <span class="font-normal text-dim">(minutes)</span></div><div class="seg sm:max-w-md" id="sleep" role="group" aria-label="Goes dark after">
+<button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button><button type="button" data-v="0">Never</button></div>
+<p class="hint">Untouched, it dims halfway through this, then goes dark. A tap wakes it, and that tap does nothing else. Never keeps it on all the time.</p></div>
+<div class="grid gap-5 sm:grid-cols-2">
+<div><label class="field-label" for="nightBright">At night <span class="font-normal text-dim tabular-nums" id="nightBrightV"></span></label><input type="range" id="nightBright" min="1" max="100"></div>
+<div class="grid grid-cols-2 gap-3"><div><label class="field-label" for="dimStart">From</label><select id="dimStart"></select></div><div><label class="field-label" for="dimEnd">Until</label><select id="dimEnd"></select></div></div>
+</div>
+<p class="hint">The same hour in both leaves it at full brightness all the time. A touch brings it up for a while.</p>
+<label class="toggle-row border-t border-line pb-0"><span class="font-medium">24-hour clock</span><input type="checkbox" class="switch" id="hour24"></label>
+</div></section>
+
+<section class="card" id="s-wifi"></section>
+
+<section class="card" id="s-place" data-save></section>
+
+<section class="card" id="s-fw"></section>
+</main>
+
+<div id="toasts" aria-live="polite" class="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:items-end"></div>
+
+<script src="ui.js"></script>
+<script>
+let S={},chosen=null,P=[],cgCoin=null,ticks=[];
+wifi({name:'ticker32',host:'ticker32.local',about:"The home network it gets prices and the time over (2.4 GHz).",setupNote:"Its own setup network, ticker32, is only for first joining Wi-Fi: it opens when the screen is held for 3 seconds, with a password the board made up and shows on the screen.",joined:r=>'Connected to '+r.ssid+'. ticker32 restarts now and shows your prices'});
+place({about:"Where you are, for the clock. Only the time zone is kept.",coords:false,picked:(p,d)=>{chosen=p;saveSoon(d)}});
+function hourName(h){return h==0?'12am':h<12?h+'am':h==12?'12pm':(h-12)+'pm'}
+for(const id of['dimStart','dimEnd'])for(let h=0;h<24;h++)$(id).add(new Option(hourName(h),h));
+for(const id of['bright','nightBright'])$(id).oninput=()=>$(id+'V').textContent=$(id).value+'%';
+for(const c of['usd','eur','gbp','jpy','aud','nzd','cad','chf','cny','hkd','sgd','inr','krw','brl','btc','eth'])$('cgCur').add(new Option(c.toUpperCase(),c));
+const ICON_UP='<svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="M10 5l5 6H5z"/></svg>',
+  ICON_DN='<svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="M10 15l5-6H5z"/></svg>',
+  ICON_X='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-4"><path d="M6 6l8 8M14 6l-8 8"/></svg>';
+function pairLabel(p){return p.source==0?p.quote.toUpperCase()+' · CoinGecko':p.base+'/'+p.quote+' · '+S.sources[p.source].name}
+
+// ---- a chart: its candle length and the time it covers, only ones that fit (the source has the length; 6 to 240 candles)
+const SPAN_NAME={3600:'1 hour',14400:'4 hours',43200:'12 hours',86400:'24 hours',259200:'3 days',604800:'7 days',2592000:'30 days',7776000:'90 days',31536000:'1 year'};
+const nCandles=(iv,span)=>Math.floor(span/S.intervalSecs[iv]);
+const fits=(src,iv,span)=>!!(S.sources[src].intervals>>iv&1)&&nCandles(iv,span)>=S.minCandles&&nCandles(iv,span)<=S.maxCandles;
+// made to fit after one of them changed: the other is moved (the time to the nearest that fits; the length to the one
+// giving nearest 60 candles)
+function fitView(src,iv,span,changed){
+  const near=(list,f)=>list.reduce((a,b)=>f(b)<f(a)?b:a);
+  if(!(S.sources[src].intervals>>iv&1))iv=near(S.intervalNames.map((_,i)=>i).filter(i=>S.sources[src].intervals>>i&1),i=>Math.abs(i-iv));
+  if(fits(src,iv,span))return[iv,span];
+  if(changed=='iv'){const ok=S.spans.filter(t=>fits(src,iv,t));if(ok.length)return[iv,near(ok,t=>Math.abs(Math.log(t/span)))]}
+  const ok=S.intervalNames.map((_,i)=>i).filter(i=>fits(src,i,span));
+  if(ok.length)return[near(ok,i=>Math.abs(Math.log(nCandles(i,span)/60))),span];
+  return fitView(src,iv,86400,'span')}
+function viewSelects(ivSel,spanSel,src,iv,span){
+  ivSel.innerHTML='';spanSel.innerHTML='';
+  S.intervalNames.forEach((n,i)=>{const o=new Option(n,i);o.disabled=!(S.sources[src].intervals>>i&1);ivSel.add(o)});
+  for(const t of S.spans){const o=new Option(SPAN_NAME[t]||t+' s',t);o.disabled=!fits(src,iv,t);spanSel.add(o)}
+  ivSel.value=iv;spanSel.value=span}
+
+// ---- the pairs: shown, moved, taken away, each with its holding ----
+function showPairs(){
+  const L=$('pairList');L.innerHTML='';
+  P.forEach((p,i)=>{const t=ticks[i]||{},row=document.createElement('div');row.className='flex flex-wrap items-center gap-3 rounded-lg border border-line bg-field px-4 py-3';  // (each one a card of its own)
+    const ch=t.change24!==undefined?'<span class="'+((t.change24>=0)!=S.upRed?'text-up':'text-down')+'">'+(t.change24>=0?'+':'')+t.change24.toFixed(2)+'%</span>':'';
+    row.innerHTML='<div class="min-w-0 flex-1"><div class="font-medium">'+(i==S.pair?'<span class="mr-1.5 inline-block size-2 rounded-full bg-acc align-middle" title="On the screen now"></span>':'')+esc(p.name)+'</div>'+
+      '<div class="text-sm text-dim">'+esc(pairLabel(p))+'</div></div>'+
+      '<div class="text-right text-sm tabular-nums"><div class="font-medium">'+esc(t.text||'')+'</div><div>'+ch+'</div></div>'+
+      '<button type="button" class="'+(i==S.pair?'btn-primary':'btn-secondary')+' w-20 shrink-0 px-0" '+(i==S.pair?'disabled title="On the screen now"':'')+'>'+(i==S.pair?'Shown':'Show')+'</button>'+
+      '<div class="grid w-full grid-cols-2 gap-3"><label class="text-sm text-dim">Candle length<select class="mt-1"></select></label><label class="text-sm text-dim">Over<select class="mt-1"></select></label></div>'+
+      '<div class="flex w-full items-center gap-2"><label class="shrink-0 text-sm text-dim" for="h'+i+'">Hold</label><input type="number" id="h'+i+'" min="0" step="any" inputmode="decimal" class="w-28 min-w-0 sm:w-36" value="'+(p.holding||0)+'">'+
+      '<span class="ml-auto flex shrink-0 gap-2">'+
+      '<button type="button" class="btn-secondary shrink-0 px-2" aria-label="Move up" '+(i?'':'disabled')+'>'+ICON_UP+'</button>'+
+      '<button type="button" class="btn-secondary shrink-0 px-2" aria-label="Move down" '+(i<P.length-1?'':'disabled')+'>'+ICON_DN+'</button>'+
+      '<button type="button" class="btn-danger shrink-0 px-2" aria-label="Remove" '+(P.length>1?'':'disabled')+'>'+ICON_X+'</button></span></div>';
+    const [show,up,dn,rm]=row.querySelectorAll('button'),[ivSel,spanSel]=row.querySelectorAll('select');
+    viewSelects(ivSel,spanSel,p.source,p.interval,p.span);
+    ivSel.onchange=()=>{[p.interval,p.span]=fitView(p.source,+ivSel.value,p.span,'iv');savePairs(p.name+': '+S.intervalNames[p.interval]+' candles over '+SPAN_NAME[p.span])};
+    spanSel.onchange=()=>{[p.interval,p.span]=fitView(p.source,p.interval,+spanSel.value,'span');savePairs(p.name+': '+S.intervalNames[p.interval]+' candles over '+SPAN_NAME[p.span])};
+    show.onclick=async()=>{const r=await post('/api/settings',{pair:i});
+      if(!r.ok){toast('Not changed: '+r.msg,'bad');return}
+      S=await(await fetch('/api/settings')).json();fill();toast(p.name+' on the screen');setTimeout(price,2500)};
+    up.onclick=()=>{[P[i-1],P[i]]=[P[i],P[i-1]];savePairs('Moved')};
+    dn.onclick=()=>{[P[i+1],P[i]]=[P[i],P[i+1]];savePairs('Moved')};
+    rm.onclick=()=>{P.splice(i,1);savePairs(p.name+' taken away')};
+    row.querySelector('input').onchange=e=>{const v=+e.target.value;if(!(v>=0)){e.target.value=p.holding;return}p.holding=v;savePairs('Holding saved')};
+    L.append(row)});
+  $('addBtn').disabled=P.length>=S.maxPairs;
+  $('addMsg').textContent=P.length>=S.maxPairs?'That\'s the most it shows ('+S.maxPairs+'): take one away first.':''}
+async function savePairs(what){const r=await post('/api/settings',{pairs:P});
+  if(!r.ok){toast('Not saved: '+r.msg,'bad');load();return false}
+  S=await(await fetch('/api/settings')).json();fill();toast(what);setTimeout(price,2500);return true}
+
+// ---- adding one: the exchange's symbols, or a CoinGecko coin, checked on the board first ----
+let addIv=0,addSpan=3600;  // the chart of the one being added
+function showAddView(){[addIv,addSpan]=fitView(+$('src').value,addIv,addSpan,'iv');viewSelects($('addIv'),$('addSpan'),+$('src').value,addIv,addSpan)}
+$('addIv').onchange=()=>{[addIv,addSpan]=fitView(+$('src').value,+$('addIv').value,addSpan,'iv');showAddView()};
+$('addSpan').onchange=()=>{[addIv,addSpan]=fitView(+$('src').value,addIv,+$('addSpan').value,'span');showAddView()};
+function showSrc(){const cg=$('src').value=='0';$('exFields').hidden=cg;$('cgFields').hidden=!cg;$('cgSearch').hidden=!cg;showAddView()}
+$('src').onchange=showSrc;
+$('coinBtn').onclick=async()=>{
+  const q=$('cq').value.trim();if(!q)return;$('addMsg').dataset.tone='';$('addMsg').textContent='Searching...';$('coins').hidden=true;
+  let r;try{r=await fetch('/api/coins?q='+encodeURIComponent(q))}catch(e){}
+  if(!r||!r.ok){$('addMsg').dataset.tone='bad';$('addMsg').textContent=r&&r.status==503?'Searching needs the internet: connect the board to Wi-Fi first':r?await r.text():'The board didn\'t answer';return}
+  const list=await r.json();$('addMsg').textContent=list.length?'Choose one:':'Nothing found';$('coins').innerHTML='';
+  for(const c of list){const d=document.createElement('div');
+    d.innerHTML='<span class="font-medium">'+esc(c.name)+' <span class="text-dim">'+esc(c.symbol)+'</span></span><span class="text-xs text-dim">'+(c.rank?'#'+c.rank+' · ':'')+esc(c.id)+'</span>';
+    d.onclick=()=>{cgCoin=c;$('coins').hidden=true;$('cq').value=c.name;$('pname').value=c.name;$('addMsg').textContent=c.name+' chosen: Check and add'};$('coins').append(d)}
+  $('coins').hidden=!list.length};
+$('cq').onkeydown=e=>{if(e.key=='Enter')$('coinBtn').onclick()};
+$('addBtn').onclick=async()=>{
+  const source=+$('src').value,m=$('addMsg');let b;
+  if(source==0){if(!cgCoin){m.dataset.tone='bad';m.textContent='Find the coin first';return}b={source,base:cgCoin.id,quote:$('cgCur').value,name:$('pname').value.trim()||cgCoin.name}}
+  else{const base=$('base').value.trim().toUpperCase(),quote=($('quote').value.trim()||'USDT').toUpperCase();
+    if(!base){m.dataset.tone='bad';m.textContent='Type the coin\'s symbol, like PI or BTC';return}
+    b={source,base,quote,name:$('pname').value.trim()||base}}
+  m.dataset.tone='';m.textContent='Asking '+S.sources[source].name+'...';$('addBtn').disabled=true;
+  const r=await post('/api/check',b);$('addBtn').disabled=false;
+  if(!r.ok){m.dataset.tone='bad';m.textContent=r.status==503?'Checking needs the internet: connect the board to Wi-Fi first':r.msg;return}
+  const c=await r.json();
+  if(P.some(p=>p.source==c.source&&p.base==c.base&&p.quote==c.quote&&p.interval==addIv&&p.span==addSpan)){m.dataset.tone='bad';m.textContent='That one\'s already there (with the same chart)';return}
+  P.push({source:c.source,base:c.base,quote:c.quote,name:c.name,holding:0,interval:addIv,span:addSpan});
+  if(await savePairs(c.name+' added at '+c.text)){$('base').value=$('quote').value=$('pname').value=$('cq').value='';cgCoin=null;m.textContent=''}};
+
+// ---- the chart, the updates, the screen: saved as they're changed ----
+for(const id of['style','ma','refresh','rotate','sleep'])$(id).onclick=e=>{if(e.target.dataset.v!==undefined){seg(id,e.target.dataset.v);saveSoon(e.target)}};
+
+function fill(){
+  P=S.pairs.map(p=>({...p}));
+  if(!$('src').options.length){S.sources.forEach((s,i)=>$('src').add(new Option(s.name,i)));$('src').value=2;showSrc()}
+  showPairs();
+  seg('style',S.style);seg('ma',S.ma);seg('refresh',S.refreshSecs);seg('rotate',S.rotateSecs);seg('sleep',S.sleepMin||0);
+  $('upRed').checked=S.upRed;
+  for(const id of['bright','nightBright']){$(id).value=S[id];$(id).oninput()}
+  $('dimStart').value=S.dimStart;$('dimEnd').value=S.dimEnd;$('hour24').checked=S.hour24;
+  wifiFill(S);placeFill(S)}
+async function load(){S=await(await fetch('/api/settings')).json();fill();wifiStatus();price()}
+
+for(const s of document.querySelectorAll('[data-save]'))s.addEventListener('change',e=>{if(e.target.id!='q')saveSoon(e.target)});
+let saveT=null,saveWhat='Settings';
+function saveSoon(el){const h=el&&el.closest('section')&&el.closest('section').querySelector('h2');saveWhat=h?h.textContent:'Settings';
+  clearTimeout(saveT);saveT=setTimeout(save,250)}
+async function save(){
+  const b={style:+$('style').dataset.v,ma:+$('ma').dataset.v,
+    upRed:$('upRed').checked,refreshSecs:+$('refresh').dataset.v,rotateSecs:+$('rotate').dataset.v,
+    bright:+$('bright').value,nightBright:+$('nightBright').value,dimStart:+$('dimStart').value,dimEnd:+$('dimEnd').value,hour24:$('hour24').checked,sleepMin:+($('sleep').dataset.v||0)};
+  if(chosen){b.place=chosen.name;b.tzName=chosen.timezone}
+  const r=await post('/api/settings',b);
+  if(!r.ok){toast(saveWhat+' not saved: '+r.msg,'bad');chosen=null;load();return}
+  chosen=null;S=await(await fetch('/api/settings')).json();fill();toast(saveWhat+' saved')}
+
+// each pair's price, every half a minute
+let pT=null;
+async function price(){clearTimeout(pT);let r;try{r=await(await fetch('/api/price')).json()}catch(e){pT=setTimeout(price,10000);return}
+  ticks=r.ticks||[];if(r.pair!==undefined)S.pair=r.pair;
+  if(!$('pairList').contains(document.activeElement))showPairs();  // (not while a holding's being typed)
+  pT=setTimeout(price,ticks.some(t=>t.text)?30000:5000)}
+
+load();firmware({name:'ticker32',repo:'vumaq/ticker32',device:'screen',hint:"The screen restarts when it's done, and this page comes back by itself."});setInterval(wifiStatus,10000);
+</script></body></html>

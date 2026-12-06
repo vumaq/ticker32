@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ticker32</title>
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a111e">
+<link rel="icon" type="image/png" href="/app-icon-192.png">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
+<!-- the home page (/, on the home network): what the screen shows (the price, how it's moved and the chart) and every
+     pair's price. Everything else is on admin.html. Built into ticker32/page.h by tools/make_page.py -->
+<link rel="stylesheet" href="page.css">
+</head><body>
+
+<header class="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur">
+<div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-4 px-4 sm:px-6">
+<div class="flex min-w-0 items-center gap-3">
+<svg class="size-9 shrink-0" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#16223a"/><path d="M8 24l6-7 5 4 9-10" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="11" r="2.6" fill="#34d399"/></svg>
+<div class="min-w-0"><div class="text-base/5 font-semibold">ticker32</div><div class="truncate text-xs text-dim" id="sub"></div></div>
+</div>
+<a class="btn-secondary shrink-0" href="/admin">Admin
+<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M7 4l6 6-6 6z"/></svg></a>
+</div>
+</header>
+
+<main class="mx-auto max-w-xl space-y-4 px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
+
+<section class="card overflow-hidden">
+<div class="px-5 pt-5 text-center">
+<div class="text-sm text-dim" id="what"><span class="skel inline-block h-3 w-40 align-middle"></span></div>
+<div class="mt-1 text-5xl font-semibold tracking-tight tabular-nums" id="price"><span class="skel inline-block h-10 w-56 align-middle"></span></div>
+<div class="mt-2 text-lg tabular-nums" id="move"></div>
+<div class="mt-1 text-sm text-warn" id="err"></div>
+</div>
+<canvas id="chart" class="mt-3 block h-56 w-full" aria-label="Price chart"></canvas>
+<div class="flex justify-between px-4 pt-1 pb-4 text-sm tabular-nums text-fg" id="times"></div>
+</section>
+
+<section class="card">
+<div class="card-head"><h2>Prices</h2><p>Each one set up in Admin, and how it's moved in the last 24 hours. The dot marks the one on the screen.</p></div>
+<div id="pairs" class="divide-y divide-line border-t border-line"></div>
+</section>
+
+</main>
+
+<script src="ui.js"></script>
+<script>
+let S=null,C=null;
+const fmtSpan=s=>s==31536000?'1y':s%3600==0&&s<=86400?s/3600+'h':s%86400==0?s/86400+'d':s<6*3600?Math.round(s/60)+'m':(s/3600).toFixed(1)+'h';
+function ago(s,span){return span>2*86400?(s/86400).toFixed(s%86400?1:0)+'d':span>2*3600?(s/3600).toFixed(s%3600?1:0)+'h':Math.round(s/60)+'m'}
+function upCol(up){return(up!=!!(S&&S.upRed))?'#34d399':'#f87171'}
+
+// the chart, as the screen draws it: shaded under the line, where it started as a dashed white line, the moving average
+function draw(){
+  const cv=$('chart'),dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  if(!C||!C.candles||C.candles.length<2){g.fillStyle='#8fa1bb';g.font='14px system-ui';g.textAlign='center';g.fillText(C&&C.error?C.error:'Getting the chart...',w/2,h/2);return}
+  const K=C.candles,n=K.length,style=C.style,L=16,R=w-16,T=14,B=h-8;
+  const cl=K.map(k=>k[4]),all=[...(C.pre||[]),...cl],ma=[];
+  for(let i=0;i<n;i++){const j=all.length-n+i;ma[i]=C.ma&&j+1>=C.ma?all.slice(j+1-C.ma,j+1).reduce((a,b)=>a+b)/C.ma:NaN}
+  let lo=K[0][1],hi=K[0][1];  // (where it started too: the dashed line stays on the chart)
+  for(const k of K){lo=Math.min(lo,style==2?k[3]:k[4]);hi=Math.max(hi,style==2?k[2]:k[4])}
+  if(hi-lo<hi*1e-6){hi+=hi*1e-3+1e-9;lo-=lo*1e-3}
+  const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  const slots=Math.max(n,C.want),slot=(R-L)/slots,X=i=>L+(i+.5)*slot,Y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  const col=upCol(cl[n-1]>=K[0][1]);
+  if(style==1){const gr=g.createLinearGradient(0,T,0,h);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'00');
+    g.beginPath();g.moveTo(X(0),h);for(let i=0;i<n;i++)g.lineTo(X(i),Y(cl[i]));g.lineTo(X(n-1),h);g.closePath();g.fillStyle=gr;g.fill()}
+  // the open
+  const y0=Y(K[0][1]);g.strokeStyle='rgba(230,237,247,.5)';g.lineWidth=1;g.setLineDash([5,4]);
+  g.beginPath();g.moveTo(L,y0);g.lineTo(R,y0);g.stroke();g.setLineDash([]);
+  if(style==2){const bw=Math.max(1,slot*.66);
+    K.forEach((k,i)=>{g.fillStyle=upCol(k[4]>=k[1]);const x=X(i);g.fillRect(Math.round(x-.5),Y(k[2]),1,Math.max(1,Y(k[3])-Y(k[2])));
+      const a=Y(Math.max(k[1],k[4])),b=Y(Math.min(k[1],k[4]));g.fillRect(x-bw/2,a,bw,Math.max(1,b-a))})}
+  // the moving average
+  g.save();g.beginPath();g.rect(0,Y(hi),w,Y(lo)-Y(hi));g.clip();  // (the scale is the price's: the average only within it)
+  g.strokeStyle='rgba(230,237,247,.6)';g.lineWidth=1.6;g.beginPath();let on=false;
+  ma.forEach((v,i)=>{if(isNaN(v)){on=false;return}on?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v));on=true});g.stroke();g.restore();
+  if(style!=2){g.strokeStyle=col;g.lineWidth=2.5;g.lineJoin='round';g.beginPath();cl.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();
+    g.fillStyle=col;g.beginPath();g.arc(X(n-1),Y(cl[n-1]),3.5,0,7);g.fill()}
+}
+
+function show(){
+  if(!C||!S)return;const p=S.pairs[C.pair]||{};
+  $('sub').textContent=(p.name||'')+' / '+C.interval+' / '+fmtSpan(p.span||C.want*C.intervalSecs);
+  $('what').textContent=(p.source==0?p.quote.toUpperCase()+' · CoinGecko':p.base+'/'+p.quote+' · '+(S.sources[p.source]||{}).name)+(C.ma?' · '+C.ma+'-candle average':'');
+  $('price').textContent=C.text||'...';
+  $('err').textContent=C.error||'';
+  const K=C.candles||[];let ch=C.change24,when='in a day';
+  if(K.length>=2&&K[0][1]>0){ch=(C.price-K[0][1])/K[0][1]*100;when='in '+fmtSpan(K[K.length-1][0]+C.intervalSecs-K[0][0])}
+  if(ch!==undefined&&C.price){const up=ch>=0;$('move').innerHTML='<span style="color:'+upCol(up)+'">'+(up?'▲':'▼')+' '+Math.abs(ch).toFixed(2)+'%</span> <span class="text-dim">'+esc(when)+'</span>'}
+  $('times').innerHTML='';
+  if(K.length>=2){const s=K[K.length-1][0]+C.intervalSecs-K[0][0];for(let i=0;i<5;i++){const d=document.createElement('span');d.textContent=i==4?'now':'-'+ago(s*(4-i)/4,s);$('times').append(d)}}
+  draw();
+  $('pairs').innerHTML='';
+  S.pairs.forEach((q,i)=>{const t=(C.ticks||[])[i]||{},row=document.createElement('div');row.className='flex items-center gap-3 px-5 py-3';
+    const c=t.change24;
+    row.innerHTML='<div class="min-w-0 flex-1"><div class="truncate font-medium">'+(i==C.pair?'<span class="mr-1.5 inline-block size-2 rounded-full bg-acc align-middle" title="On the screen now"></span>':'')+esc(q.name)+'</div>'+
+      '<div class="truncate text-sm text-dim">'+esc((q.source==0?q.quote.toUpperCase()+' · CoinGecko':q.base+'/'+q.quote+' · '+S.sources[q.source].name)+' · '+S.intervalNames[q.interval]+' / '+fmtSpan(q.span))+'</div></div>'+
+      '<div class="text-right tabular-nums"><div class="font-medium">'+esc(t.text||'...')+'</div>'+
+      (c!==undefined?'<div class="text-sm" style="color:'+upCol(c>=0)+'">'+(c>=0?'+':'')+c.toFixed(2)+'%</div>':'')+'</div>';
+    $('pairs').append(row)})}
+
+let pT=null;
+async function poll(){clearTimeout(pT);
+  try{const c=await(await fetch('/api/chart')).json();
+    if(!S||c.gen!==(C&&C.gen))S=await(await fetch('/api/settings')).json();  // what's shown changed: the names again
+    C=c;show()}catch(e){}
+  pT=setTimeout(poll,Math.max(5,(S&&S.refreshSecs)||10)*1000)}
+addEventListener('resize',draw);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+poll();
+</script></body></html>

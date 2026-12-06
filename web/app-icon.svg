@@ -1,0 +1,8 @@
+<!-- the app icon (home screen): the header's chart line on the page's navy, full bleed and with the line inside the
+     middle 60% so Android's round and squircle masks keep all of it. tools/make_page.py makes the PNGs from it -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0a111e"/>
+  <circle cx="256" cy="256" r="150" fill="#16223a"/>
+  <path d="M166 306l60-70 50 40 70-84" fill="none" stroke="#34d399" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="346" cy="192" r="20" fill="#34d399"/>
+</svg>
