@@ -97,6 +97,7 @@ void handleSettingsGet() {
   d["tzName"] = cfg.tzName;
   d["hour24"] = cfg.hour24;
   d["sleepMin"] = cfg.sleepMin;
+  d["plugSleepMin"] = ui32::pluggedSleep(cfg.sleepMin);
   d["bright"] = cfg.bright;
   d["nightBright"] = cfg.nightBright;
   d["dimStart"] = cfg.dimStart;
@@ -166,6 +167,7 @@ void handleSettingsPost() {
   }
   if (in["hour24"].is<bool>()) s.hour24 = in["hour24"];
   if (in["sleepMin"].is<int>() && ui32::validSleep(in["sleepMin"])) s.sleepMin = in["sleepMin"];
+  if (in["plugSleepMin"].is<int>()) ui32::savePluggedSleep(in["plugSleepMin"]);
   if (in["bright"].is<int>()) s.bright = in["bright"];
   if (in["nightBright"].is<int>()) s.nightBright = in["nightBright"];
   if (in["dimStart"].is<int>()) s.dimStart = in["dimStart"];

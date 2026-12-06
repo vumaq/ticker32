@@ -84,14 +84,16 @@
 <div class="card-head"><h2>Screen</h2><p>Brightness, dimmer at night, going dark when it's left alone, and the clock.</p></div>
 <div class="card-body">
 <div><label class="field-label" for="bright">Brightness <span class="font-normal text-dim tabular-nums" id="brightV"></span></label><input type="range" id="bright" min="10" max="100" step="5"></div>
-<div><div class="field-label">Goes dark after <span class="font-normal text-dim">(minutes)</span></div><div class="seg sm:max-w-md" id="sleep" role="group" aria-label="Goes dark after">
+<div><div class="field-label">Goes dark after, plugged in <span class="font-normal text-dim">(minutes)</span></div><div class="seg sm:max-w-md" id="sleepPlug" role="group" aria-label="Goes dark after, plugged in">
+<button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button><button type="button" data-v="0">Never</button></div></div>
+<div><div class="field-label">Goes dark after, on battery <span class="font-normal text-dim">(minutes)</span></div><div class="seg sm:max-w-md" id="sleep" role="group" aria-label="Goes dark after, on battery">
 <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="30">30</button><button type="button" data-v="0">Never</button></div>
 <p class="hint">Untouched, it dims halfway through this, then goes dark. A tap wakes it, and that tap does nothing else. Never keeps it on all the time.</p></div>
 <div class="grid gap-5 sm:grid-cols-2">
 <div><label class="field-label" for="nightBright">At night <span class="font-normal text-dim tabular-nums" id="nightBrightV"></span></label><input type="range" id="nightBright" min="1" max="100"></div>
 <div class="grid grid-cols-2 gap-3"><div><label class="field-label" for="dimStart">From</label><select id="dimStart"></select></div><div><label class="field-label" for="dimEnd">Until</label><select id="dimEnd"></select></div></div>
 </div>
-<p class="hint">The same hour in both leaves it at full brightness all the time. A touch brings it up for a while.</p>
+<p class="hint">The same  Plugged in and on battery each have their own, as on a laptop. Without a battery it's always plugged in.hour in both leaves it at full brightness all the time. A touch brings it up for a while.</p>
 <label class="toggle-row border-t border-line pb-0"><span class="font-medium">24-hour clock</span><input type="checkbox" class="switch" id="hour24"></label>
 </div></section>
 
@@ -203,13 +205,13 @@ $('addBtn').onclick=async()=>{
   if(await savePairs(c.name+' added at '+c.text)){$('base').value=$('quote').value=$('pname').value=$('cq').value='';cgCoin=null;m.textContent=''}};
 
 // ---- the chart, the updates, the screen: saved as they're changed ----
-for(const id of['style','ma','refresh','rotate','sleep'])$(id).onclick=e=>{if(e.target.dataset.v!==undefined){seg(id,e.target.dataset.v);saveSoon(e.target)}};
+for(const id of['style','ma','refresh','rotate','sleep','sleepPlug'])$(id).onclick=e=>{if(e.target.dataset.v!==undefined){seg(id,e.target.dataset.v);saveSoon(e.target)}};
 
 function fill(){
   P=S.pairs.map(p=>({...p}));
   if(!$('src').options.length){S.sources.forEach((s,i)=>$('src').add(new Option(s.name,i)));$('src').value=2;showSrc()}
   showPairs();
-  seg('style',S.style);seg('ma',S.ma);seg('refresh',S.refreshSecs);seg('rotate',S.rotateSecs);seg('sleep',S.sleepMin||0);
+  seg('style',S.style);seg('ma',S.ma);seg('refresh',S.refreshSecs);seg('rotate',S.rotateSecs);seg('sleep',S.sleepMin||0);seg('sleepPlug',S.plugSleepMin||0);
   $('upRed').checked=S.upRed;
   for(const id of['bright','nightBright']){$(id).value=S[id];$(id).oninput()}
   $('dimStart').value=S.dimStart;$('dimEnd').value=S.dimEnd;$('hour24').checked=S.hour24;
@@ -223,7 +225,7 @@ function saveSoon(el){const h=el&&el.closest('section')&&el.closest('section').q
 async function save(){
   const b={style:+$('style').dataset.v,ma:+$('ma').dataset.v,
     upRed:$('upRed').checked,refreshSecs:+$('refresh').dataset.v,rotateSecs:+$('rotate').dataset.v,
-    bright:+$('bright').value,nightBright:+$('nightBright').value,dimStart:+$('dimStart').value,dimEnd:+$('dimEnd').value,hour24:$('hour24').checked,sleepMin:+($('sleep').dataset.v||0)};
+    bright:+$('bright').value,nightBright:+$('nightBright').value,dimStart:+$('dimStart').value,dimEnd:+$('dimEnd').value,hour24:$('hour24').checked,sleepMin:+($('sleep').dataset.v||0),plugSleepMin:+($('sleepPlug').dataset.v||0)};
   if(chosen){b.place=chosen.name;b.tzName=chosen.timezone}
   const r=await post('/api/settings',b);
   if(!r.ok){toast(saveWhat+' not saved: '+r.msg,'bad');chosen=null;load();return}

@@ -710,7 +710,7 @@ int brightTarget() {
   if (millis() - lastTouchAt < 10000) full = max(full, cfg.bright * 255 / 100);  // touched: the day's for a while
   if (setupHold.holding()) return max(1, setupHold.fade(full));  // on its way to the settings: fading as it goes
   if (setupShown()) return full;
-  return ui32::sleepLevel(full, millis() - lastTouchAt, cfg.sleepMin);  // (0: dark)
+  return ui32::sleepLevel(full, millis() - lastTouchAt, ui32::sleepNow(cfg.sleepMin));  // (0: dark)
 }
 
 // ---- what's shown: the next pair, the next candle length --------------------------------------------------------
@@ -755,7 +755,8 @@ void pollTouch() {
   int x, y;
   bool down = ui32::touchRead(x, y);
   if (down && !wasDown) {
-    swallow = cfg.sleepMin && !setupShown() && millis() - lastTouchAt >= cfg.sleepMin * 30000UL;  // dimmed or dark: left alone
+    uint8_t sm = ui32::sleepNow(cfg.sleepMin);  // (plugged in or on battery)
+    swallow = sm && !setupShown() && millis() - lastTouchAt >= sm * 30000UL;  // dimmed or dark: left alone
     if (swallow) USBSerial.println("touch: awake");
   }
   wasDown = down;
