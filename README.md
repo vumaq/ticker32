@@ -78,6 +78,8 @@ The original firmware (v0.0.1, set up from a microSD card) is still in `releases
 
 ```sh
 git clone --recurse-submodules ...
+arduino-cli core install esp32:esp32@4.0.0          # the versions it's built and tested with
+arduino-cli lib install ArduinoJson@7.4.3 "GFX Library for Arduino@1.7.0"
 python3 tools/make_assets.py   # ticker32/fonts.h: the price's digits (needs Pillow, fonts-inter)
 python3 tools/make_page.py     # ticker32/page.h: the pages and app icons (needs rsvg-convert; see uiFramework32/tools/uipage.py)
 arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB \
